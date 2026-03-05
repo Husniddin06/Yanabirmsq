@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VKMUSICX ULTIMATE</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial;}
+body{background:#000;color:#fff;padding:15px;padding-bottom:120px;}
+h1{text-align:center;color:#ff0033;margin-bottom:15px;text-shadow:0 0 15px #ff0033;}
+.search{width:100%;padding:12px;background:#111;border:none;border-radius:10px;color:#fff;margin-bottom:15px;}
+.filters{display:flex;gap:10px;margin-bottom:15px;flex-wrap:wrap;}
+.filter-btn{padding:6px 15px;border-radius:20px;border:1px solid #ff0033;background:#111;color:#fff;cursor:pointer;}
+.filter-btn:hover{background:#ff0033;}
+.card{background:#111;border:1px solid #ff0033;padding:15px;border-radius:15px;margin-bottom:12px;}
+.card:hover{box-shadow:0 0 15px #ff0033;}
+.title{color:#ff0033;font-size:16px;}
+.artist{color:#aaa;font-size:13px;margin-bottom:8px;}
+button{padding:6px 15px;border:none;border-radius:20px;background:#ff0033;color:#fff;cursor:pointer;margin-right:5px;}
+button:hover{background:#ff3366;}
+.pro{color:gold;font-weight:bold;margin-bottom:10px;}
+.player-bar{
+position:fixed;
+bottom:0;
+left:0;
+width:100%;
+background:#111;
+border-top:2px solid #ff0033;
+padding:10px;
+}
+audio{width:100%;}
+</style>
+</head>
+
+<body>
+
+<h1>VKMUSICX</h1>
+
+<div id="userStatus"></div>
+
+<input type="text" class="search" placeholder="Search music..." onkeyup="searchMusic()">
+
+<div class="filters">
+<button class="filter-btn" onclick="filterCategory('all')">ALL</button>
+<button class="filter-btn" onclick="filterCategory('EN')">EN</button>
+<button class="filter-btn" onclick="filterCategory('RU')">RU</button>
+<button class="filter-btn" onclick="filterCategory('UZ')">UZ</button>
+<button class="filter-btn" onclick="filterCategory('TOP')">TOP</button>
+</div>
+
+<div id="musicList"></div>
+
+<div class="player-bar">
+<div id="nowPlaying">No track playing</div>
+<audio id="audioPlayer" controls></audio>
+</div>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.expand();
+
+let userId = tg.initDataUnsafe?.user?.id || "guest";
+let isPremium = false;
+
+const premiumUsers = [123456789];
+
+if(premiumUsers.includes(userId)){
+isPremium = true;
+document.getElementById("userStatus").innerHTML = "<p class='pro'>👑 PREMIUM USER</p>";
+}else{
+document.getElementById("userStatus").innerHTML =
+"<button onclick='buyPremium()'>👑 Купить PRO 99₽</button>";
+}
+
+function buyPremium(){
+window.open("https://www.sberbank.ru/ru/choise_bank?requisiteNumber=79990402614&bankCode=100000000111","_blank");
+}
+
+const demoUrl = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3";
+
+let categories = ["EN","RU","UZ","TOP"];
+let tracks = [];
+
+for(let i=1;i<=150;i++){
+let cat = categories[i%4];
+tracks.push({
+title:"Track "+i,
+artist:cat+" Artist "+i,
+url:demoUrl,
+category:cat,
+premium: i%7===0
+});
+}
+
+let currentCategory = "all";
+
+function render(list){
+const container = document.getElementById("musicList");
+container.innerHTML="";
+list.forEach(track=>{
+container.innerHTML+=`
+<div class="card">
+<div class="title">${track.title} ${track.premium ? "🔒" : ""}</div>
+<div class="artist">${track.artist}</div>
+<button onclick="playMusic('${track.url}','${track.title}', ${track.premium})">▶ Play</button>
+</div>
+`;
+});
+}
+
+function playMusic(url,title,premium){
+if(premium && !isPremium){
+alert("Premium track. Buy PRO.");
+return;
+}
+const player = document.getElementById("audioPlayer");
+player.src = url;
+player.play();
+document.getElementById("nowPlaying").innerText = "Now Playing: "+title;
+}
+
+function searchMusic(){
+const value = document.querySelector(".search").value.toLowerCase();
+let filtered = tracks.filter(t => 
+(t.title.toLowerCase().includes(value) || t.artist.toLowerCase().includes(value)) &&
+(currentCategory==="all" || t.category===currentCategory)
+);
+render(filtered);
+}
+
+function filterCategory(cat){
+currentCategory = cat;
+searchMusic();
+}
+
+render(tracks);
+</script>
+
+</body>
+</html>
